@@ -1,0 +1,10 @@
+# Скрипты для читалки и сборки должны оставаться с переводами строк LF
+* text=auto
+*.app text eol=lf
+*.sh text eol=lf
+*.go text eol=lf
+*.html text eol=lf
+*.js text eol=lf
+*.md text eol=lf
+*.png binary
+*.bmp binary
