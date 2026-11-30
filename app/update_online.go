@@ -35,7 +35,9 @@ func checkOnlineUpdate(ctx context.Context, appDir string) string {
 		return ""
 	}
 
-	latest, err := httpGet(ctx, updateBaseURL+"version.txt", 15*time.Second, 64)
+	// Параметр в адресе нужен, чтобы GitHub не отдал закэшированную ссылку на прошлый выпуск.
+	nonce := fmt.Sprintf("?t=%d", time.Now().Unix())
+	latest, err := httpGet(ctx, updateBaseURL+"version.txt"+nonce, 15*time.Second, 64)
 	if err != nil {
 		log.Printf("online update: check: %v", err)
 		return ""
@@ -49,7 +51,7 @@ func checkOnlineUpdate(ctx context.Context, appDir string) string {
 		return ""
 	}
 	log.Printf("online update: downloading %s", ver)
-	pkg, err := httpGet(ctx, updateBaseURL+"weahsync.wup", 5*time.Minute, maxWupSize)
+	pkg, err := httpGet(ctx, updateBaseURL+"weahsync.wup"+nonce, 5*time.Minute, maxWupSize)
 	if err != nil {
 		log.Printf("online update: download: %v", err)
 		os.Remove(stamp) // попробуем ещё раз при следующем запуске

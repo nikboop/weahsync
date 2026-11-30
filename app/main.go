@@ -109,7 +109,9 @@ func main() {
 	}
 	log.Printf("serving on http://%s:%d and http://%s.local:%d", ip, usedPort, hostName, usedPort)
 
-	reason := s.waitSession(fmt.Sprintf("Weahsync\n\n%s.local:%d\n%s:%d", hostName, usedPort, ip, usedPort))
+	address := fmt.Sprintf("%s:%d", ip, usedPort)
+	fallback := fmt.Sprintf("Weahsync\n\nПриём книг открыт\n\n%s.local:%d\n%s", hostName, usedPort, address)
+	reason := s.waitSession(func() *dialogProc { return startScreen(*appDir, address, fallback) })
 	log.Printf("session finished: %s", reason)
 
 	stopUpdate()

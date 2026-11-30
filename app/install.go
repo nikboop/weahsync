@@ -20,6 +20,17 @@ import (
 //go:embed static/weahsync.bmp
 var readerIcon []byte
 
+// Экран «Приём книг открыт»: программа для читалки и картинки на двух языках.
+//
+//go:embed static/wscreen.bin
+var screenBin []byte
+
+//go:embed static/screen-ru.png
+var screenRU []byte
+
+//go:embed static/screen-en.png
+var screenEN []byte
+
 const (
 	desktopDir   = "/mnt/ext1/system/config/desktop"
 	menuKey      = "U_Weahsync"
@@ -30,6 +41,11 @@ func selfInstall(appDir string) {
 	for _, name := range []string{"weahsync.bmp", "weahsync_f.bmp"} {
 		if err := writeIfChanged(filepath.Join(appDir, name), readerIcon); err != nil {
 			log.Printf("install: icon %s: %v", name, err)
+		}
+	}
+	for name, data := range map[string][]byte{"wscreen.bin": screenBin, "screen-ru.png": screenRU, "screen-en.png": screenEN} {
+		if err := writeIfChanged(filepath.Join(appDir, name), data); err != nil {
+			log.Printf("install: %s: %v", name, err)
 		}
 	}
 	if err := ensureMenuEntry(filepath.Join(desktopDir, "view.json"), appDir); err != nil {

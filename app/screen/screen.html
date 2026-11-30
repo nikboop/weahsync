@@ -1,0 +1,75 @@
+<!doctype html>
+<!--
+  Экран «Приём книг открыт» для читалки (758×1024, оттенки серого).
+  Из этой страницы tools/screen.sh делает картинки app/static/screen-ru.png и screen-en.png.
+  Язык выбирается параметром: screen.html?lang=en
+  Строку с цифровым адресом и нажатие на кнопку добавляет программа wscreen.
+-->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: #fff; }
+  body {
+    width: 758px; height: 1024px; overflow: hidden; position: relative;
+    font-family: "Segoe UI", "SF Pro Text", Roboto, Arial, sans-serif; color: #000;
+    -webkit-font-smoothing: antialiased;
+  }
+  .brand { position: absolute; top: 44px; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 12px; font-size: 26px; font-weight: 600; letter-spacing: -.01em; }
+  .art { position: absolute; top: 132px; left: 0; width: 758px; height: 330px; }
+  h1 { position: absolute; top: 492px; left: 0; right: 0; margin: 0; text-align: center; font-size: 46px; line-height: 56px; font-weight: 700; letter-spacing: -.02em; }
+  .sub { position: absolute; top: 562px; left: 0; right: 0; text-align: center; font-size: 26px; line-height: 34px; color: #333; }
+  .addr { position: absolute; top: 664px; left: 0; right: 0; text-align: center; font-size: 27px; line-height: 40px; font-weight: 600; letter-spacing: .01em; }
+  /* строка 733–778 оставлена пустой: туда программа пишет адрес с цифрами */
+  .btn {
+    position: absolute; left: 179px; top: 846px; width: 400px; height: 86px; border-radius: 22px;
+    background: #000; color: #fff; display: flex; align-items: center; justify-content: center; gap: 14px;
+    font-size: 32px; font-weight: 600; letter-spacing: -.01em;
+  }
+</style>
+</head>
+<body>
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 66 66" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="54" height="54"/><path d="M20 26.5l3 15.5 9.1-15.5 3 15.5L47.8 23.4"/></svg>
+    Weahsync
+  </div>
+
+  <svg class="art" viewBox="0 0 758 330" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- телефон -->
+    <rect x="128" y="62" width="122" height="216" rx="22"/>
+    <path d="M172 82h34"/>
+    <!-- книга на экране телефона -->
+    <rect x="162" y="128" width="54" height="72" rx="5" stroke-width="4"/>
+    <path d="M174 148h30M174 164h30M174 180h18" stroke-width="4"/>
+    <!-- путь к читалке -->
+    <circle cx="296" cy="170" r="5" fill="#000" stroke="none"/>
+    <circle cx="328" cy="170" r="5" fill="#000" stroke="none"/>
+    <circle cx="360" cy="170" r="5" fill="#000" stroke="none"/>
+    <path d="M388 150l22 20-22 20" stroke-width="6"/>
+    <!-- читалка -->
+    <rect x="446" y="28" width="196" height="276" rx="20"/>
+    <rect x="468" y="52" width="152" height="204" rx="6" stroke-width="4"/>
+    <path d="M532 280h24"/>
+    <!-- знак на экране читалки -->
+    <path d="M507 134l7.6 39.3 23.1-39.3 7.6 39.3L577.4 126" stroke-width="7"/>
+  </svg>
+
+  <h1 id="title">Приём книг открыт</h1>
+  <div class="sub" id="sub">Откройте Weahsync на телефоне</div>
+  <div class="addr">weahsync.local:8080</div>
+
+  <div class="btn">
+    <svg width="30" height="30" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5l3.8 3.8 7.4-8.2"/></svg>
+    <span id="btn">Готово</span>
+  </div>
+
+  <script>
+    if (/[?&]lang=en/.test(location.search)) {
+      document.documentElement.lang = 'en';
+      document.getElementById('title').textContent = 'Ready for books';
+      document.getElementById('sub').textContent = 'Open Weahsync on your phone';
+      document.getElementById('btn').textContent = 'Done';
+    }
+  </script>
+</body>
+</html>

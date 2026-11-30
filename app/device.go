@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -46,6 +47,44 @@ func startDialog(text string, buttons ...string) *dialogProc {
 		err := d.cmd.Wait()
 		// Код возврата dialog — номер нажатой кнопки, поэтому ненулевой код не ошибка.
 		log.Printf("dialog: closed, exit=%d err=%v", d.cmd.ProcessState.ExitCode(), err)
+		close(d.done)
+	}()
+	return d
+}
+
+// startScreen показывает экран «Приём книг открыт» с картинкой и кнопкой «Готово».
+// Его рисует отдельная маленькая программа wscreen. Если она не запустилась или
+// сразу завершилась, показываем обычное системное окно с тем же смыслом.
+func startScreen(appDir, address, fallback string) *dialogProc {
+	if *noUI {
+		return startDialog(fallback, "Готово")
+	}
+	cmd := exec.Command(filepath.Join(appDir, "wscreen.bin"), appDir, address)
+	var out bytes.Buffer
+	cmd.Stdout = &out
+	cmd.Stderr = &out
+	started := time.Now()
+	if err := cmd.Start(); err != nil {
+		log.Printf("screen: start: %v", err)
+		return startDialog(fallback, "Готово")
+	}
+	exited := make(chan error, 1)
+	go func() { exited <- cmd.Wait() }()
+	select {
+	case err := <-exited:
+		text := out.String()
+		if len(text) > 600 {
+			text = text[len(text)-600:]
+		}
+		log.Printf("screen: exited after %v, using dialog: err=%v out=%q", time.Since(started).Round(time.Millisecond), err, text)
+		return startDialog(fallback, "Готово")
+	case <-time.After(1500 * time.Millisecond):
+	}
+	log.Print("screen: shown")
+	d := &dialogProc{cmd: cmd, done: make(chan struct{})}
+	go func() {
+		err := <-exited
+		log.Printf("screen: closed, err=%v", err)
 		close(d.done)
 	}()
 	return d

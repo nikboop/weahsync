@@ -154,21 +154,21 @@ func (s *server) watchIdle(limit time.Duration) {
 	}
 }
 
-// waitSession показывает окно с адресом и ждёт конца приёма: кнопка на читалке,
+// waitSession показывает экран приёма (его открывает show) и ждёт конца: кнопка на читалке,
 // кнопка «Готово» на телефоне или простой. Пока идёт загрузка, приём не закрывается.
-func (s *server) waitSession(text string) (reason string) {
+func (s *server) waitSession(show func() *dialogProc) (reason string) {
 	for {
-		d := startDialog(text, "Готово")
+		d := show()
 		select {
 		case <-d.done:
 			reason = "reader"
 		case reason = <-s.finish:
 			d.close()
 		}
+		// Пока идёт загрузка, приём не закрываем: показываем экран снова.
 		if s.activeCount() == 0 {
 			return reason
 		}
-		text = "Weahsync\n\nЗагрузка ещё идёт…"
 	}
 }
 
