@@ -25,7 +25,7 @@ func (s *server) debugRoutes(mux *http.ServeMux) {
 	}
 	mux.HandleFunc("/api/debug/log", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		for _, name := range []string{"launcher.log", "weahsync.log"} {
+		for _, name := range []string{"weahsync.last.log", "launcher.log", "weahsync.log"} {
 			data, _ := os.ReadFile(filepath.Join(s.appDir, name))
 			io.WriteString(w, "===== "+name+"\n")
 			w.Write(data)
@@ -72,9 +72,12 @@ func (s *server) debugRoutes(mux *http.ServeMux) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		cmd := exec.Command("/ebrmain/bin/sqlite3", "/mnt/ext1/system/explorer-3/explorer-3.db",
 			".schema bookshelfs", ".schema bookshelfs_books", ".schema books_impl", ".schema files",
+			"select 'sqlite', sqlite_version();",
+			"select 'object', type, name from sqlite_master where tbl_name like 'bookshelf%' or sql like '%bookshelf%';",
 			"select 'bookshelfs', count(*) from bookshelfs;",
-			"select * from bookshelfs limit 5;",
-			"select * from bookshelfs_books limit 5;",
+			"select * from bookshelfs limit 10;",
+			"select 'bookshelfs_books', count(*) from bookshelfs_books;",
+			"select * from bookshelfs_books limit 10;",
 			"select 'folders', id, name from folders;")
 		msg, err := runWithTimeout(cmd, 15*time.Second)
 		w.Write(msg)

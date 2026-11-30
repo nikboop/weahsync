@@ -41,6 +41,9 @@ func main() {
 	}
 	log.Printf("weahsync %s start, books=%s appdir=%s", version, *booksDir, *appDir)
 	if !*noUI {
+		// Журнал перезаписывается при каждом запуске; копия прошлого запуска
+		// остаётся в weahsync.last.log, чтобы было что смотреть после сбоя.
+		defer keepLog(*appDir)
 		selfInstall(*appDir)
 	}
 

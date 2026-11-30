@@ -37,6 +37,15 @@ func selfInstall(appDir string) {
 	}
 }
 
+// keepLog сохраняет журнал завершающегося запуска под именем weahsync.last.log.
+func keepLog(appDir string) {
+	data, err := os.ReadFile(filepath.Join(appDir, "weahsync.log"))
+	if err != nil {
+		return
+	}
+	os.WriteFile(filepath.Join(appDir, "weahsync.last.log"), data, 0o644)
+}
+
 func writeIfChanged(path string, data []byte) error {
 	if old, err := os.ReadFile(path); err == nil && bytes.Equal(old, data) {
 		return nil
