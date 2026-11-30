@@ -79,6 +79,22 @@ func TestEnsureMenuEntry(t *testing.T) {
 	}
 }
 
+func TestShelfSQL(t *testing.T) {
+	sql := shelfSQL("/mnt/ext1/Downloads", []string{"O'Brien.epub", "книга.fb2"}, "uuid-1")
+	for _, want := range []string{
+		"VALUES('Weahsync', 0,",
+		"fo.name = '/mnt/ext1/Downloads'",
+		"f.filename IN ('O''Brien.epub', 'книга.fb2')",
+	} {
+		if !strings.Contains(sql, want) {
+			t.Errorf("в запросе нет %q:\n%s", want, sql)
+		}
+	}
+	if all := shelfSQL("/mnt/ext1/Downloads", nil, "u"); strings.Contains(all, "filename IN") {
+		t.Error("запрос «все книги папки» не должен фильтровать по именам")
+	}
+}
+
 func TestSetHomeSlot(t *testing.T) {
 	dir := t.TempDir()
 	apps := filepath.Join(dir, "apps.json")

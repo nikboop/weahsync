@@ -122,6 +122,7 @@ func main() {
 	if len(saved) > 0 || deleted > 0 {
 		rescanLibrary(*booksDir)
 	}
+	updateShelf(*booksDir, *appDir, saved)
 	if turnedOn {
 		wifiOff()
 	}
