@@ -10,8 +10,10 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -41,7 +43,7 @@ const manifestJSON = `{
 const reserveBytes = 50 << 20
 
 // Сколько последних книг показываем на телефоне.
-const recentLimit = 40
+const recentLimit = 200
 
 // Через сколько после последнего файла из «Поделиться» приём закрывается сам.
 const shareFinishDelay = 4 * time.Second
@@ -98,6 +100,7 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("/api/delete", s.handleDelete)
 	mux.HandleFunc("/upload", s.handleUpload)
 	mux.HandleFunc("/share", s.handleShare)
+	mux.HandleFunc("/push", s.handlePush)
 	mux.HandleFunc("/manifest.webmanifest", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/manifest+json")
 		io.WriteString(w, manifestJSON)
@@ -392,6 +395,70 @@ func (s *server) handleShare(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 	}
 	io.WriteString(w, strings.Join(lines, "\n"))
+}
+
+var batchRe = regexp.MustCompile(`^[A-Za-z0-9]{1,40}$`)
+
+// handlePush принимает книги из буфера приложения на телефоне.
+//
+// Приложение с буфером живёт на отдельном сайте (https) и открывается без читалки.
+// Обращаться к читалке запросами из своего кода браузер ему не даёт, поэтому оно
+// отправляет обычную форму с файлами: браузер переходит сюда, читалка сохраняет
+// книги и возвращает его обратно по адресу из поля return, дописав итог после «#».
+// Поле finish=1 просит закрыть приём, когда файлы перестанут приходить.
+func (s *server) handlePush(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "POST only", http.StatusMethodNotAllowed)
+		return
+	}
+	mr, err := r.MultipartReader()
+	if err != nil {
+		http.Error(w, "нужна форма с файлами", http.StatusBadRequest)
+		return
+	}
+	s.begin()
+	defer s.end()
+
+	fields := map[string]string{}
+	saved, dup, failed := 0, 0, 0
+	for {
+		part, err := mr.NextPart()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			failed++
+			break
+		}
+		if part.FileName() == "" {
+			value, _ := io.ReadAll(io.LimitReader(part, 2048))
+			fields[part.FormName()] = string(value)
+			continue
+		}
+		item, aerr := s.saveBook(part.FileName(), part, -1)
+		switch {
+		case aerr != nil:
+			failed++
+		case item.Status == "duplicate":
+			dup++
+		default:
+			saved++
+		}
+	}
+	log.Printf("push: saved %d, duplicate %d, failed %d", saved, dup, failed)
+	if fields["finish"] == "1" && failed == 0 {
+		s.finishSoon("push")
+	}
+
+	// Возвращаем браузер только на https-адрес и только с итогом в части после «#».
+	back, err := url.Parse(fields["return"])
+	if err != nil || back.Scheme != "https" || back.Host == "" || !batchRe.MatchString(fields["batch"]) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		fmt.Fprintf(w, "saved %d, duplicate %d, failed %d\n", saved, dup, failed)
+		return
+	}
+	back.Fragment = fmt.Sprintf("delivered=%s&saved=%d&dup=%d&failed=%d", fields["batch"], saved, dup, failed)
+	http.Redirect(w, r, back.String(), http.StatusSeeOther)
 }
 
 // finishSoon закрывает приём через несколько секунд после последнего вызова.

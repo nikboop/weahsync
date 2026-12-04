@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="Weahsync">
+<meta name="theme-color" content="#F2F2F7" id="themeColor">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Weahsync</title>
+<script>
+  // Тема применяется до отрисовки, чтобы страница не мигала.
+  (function () {
+    try {
+      var t = localStorage.getItem('theme');
+      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    } catch (e) {}
+  })();
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #F2F2F7; --card: #FFFFFF; --label: #000000;
+    --label2: rgba(60, 60, 67, .62); --label3: rgba(60, 60, 67, .30);
+    --sep: rgba(60, 60, 67, .16); --fill: rgba(118, 118, 128, .12); --fill2: rgba(118, 118, 128, .2);
+    --ink: #1C1C1E; --on-ink: #FFFFFF;
+    --green: #2DB551; --red: #E5352B;
+    --shade: rgba(0, 0, 0, .32); --seg: #FFFFFF;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #000000; --card: #1C1C1E; --label: #FFFFFF;
+      --label2: rgba(235, 235, 245, .62); --label3: rgba(235, 235, 245, .30);
+      --sep: rgba(84, 84, 88, .62); --fill: rgba(118, 118, 128, .24); --fill2: rgba(118, 118, 128, .36);
+      --ink: #FFFFFF; --on-ink: #000000;
+      --green: #30D158; --red: #FF453A;
+      --shade: rgba(0, 0, 0, .55); --seg: #636366;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #000000; --card: #1C1C1E; --label: #FFFFFF;
+    --label2: rgba(235, 235, 245, .62); --label3: rgba(235, 235, 245, .30);
+    --sep: rgba(84, 84, 88, .62); --fill: rgba(118, 118, 128, .24); --fill2: rgba(118, 118, 128, .36);
+    --ink: #FFFFFF; --on-ink: #000000;
+    --green: #30D158; --red: #FF453A;
+    --shade: rgba(0, 0, 0, .55); --seg: #636366;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+  body {
+    margin: 0; background: var(--bg); color: var(--label);
+    font: 17px/22px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 112px);
+    min-height: 100vh; overscroll-behavior-y: none;
+  }
+  main { max-width: 520px; margin: 0 auto; }
+  button, label, input { font: inherit; color: inherit; }
+  button { border: 0; background: none; padding: 0; cursor: pointer; }
+  a { color: inherit; text-decoration: none; }
+  [hidden] { display: none !important; }
+  svg { display: block; }
+  :focus-visible { outline: 3px solid var(--label3); outline-offset: 2px; }
+
+  .top { display: flex; align-items: center; justify-content: space-between; height: 40px; }
+  .brand { display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
+  .brand img { width: 28px; height: 28px; border-radius: 7px; display: block; }
+  .ibtn {
+    width: 36px; height: 36px; border-radius: 50%; background: var(--fill); color: var(--label);
+    display: grid; place-items: center; flex: none; transition: transform .12s, opacity .12s; cursor: pointer;
+  }
+  .ibtn:active { transform: scale(.92); opacity: .7; }
+  .ibtn svg { width: 19px; height: 19px; }
+  .ibtn input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+  .stage { display: flex; align-items: center; justify-content: center; padding: 44px 0 34px; position: relative; }
+  .orb {
+    width: 136px; height: 136px; border-radius: 40px; background: var(--ink); color: var(--on-ink);
+    display: grid; place-items: center; cursor: pointer; position: relative;
+    box-shadow: 0 22px 44px -22px rgba(0, 0, 0, .5);
+    transition: transform .16s cubic-bezier(.2, .8, .2, 1);
+    user-select: none; -webkit-user-select: none;
+  }
+  .orb:active { transform: scale(.95); }
+  .orb svg { width: 46px; height: 46px; }
+  .orb input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .stage .ibtn { position: absolute; left: calc(50% + 86px); bottom: 34px; }
+
+  .cap { display: flex; justify-content: space-between; align-items: baseline; margin: 26px 6px 8px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--label2); }
+  .cap span:last-child { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .cap button { font-weight: 500; color: var(--label2); padding: 2px 0 2px 12px; }
+  .group { background: var(--card); border-radius: 20px; overflow: hidden; }
+  .group + .cap { margin-top: 18px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 11px 12px 11px 14px; position: relative; min-height: 64px; }
+  .row + .row::before { content: ""; position: absolute; top: 0; left: 68px; right: 0; height: .5px; background: var(--sep); }
+  .tile {
+    flex: none; width: 42px; height: 42px; border-radius: 11px; background: var(--fill);
+    display: grid; place-items: center;
+    font-size: 10px; line-height: 12px; font-weight: 700; letter-spacing: .03em; color: var(--label2);
+  }
+  .body { flex: 1; min-width: 0; }
+  .name {
+    font-size: 16px; line-height: 21px; font-weight: 500; letter-spacing: -.012em;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+  }
+  .meta { font-size: 13px; line-height: 18px; color: var(--label2); margin-top: 1px; font-variant-numeric: tabular-nums; }
+  .meta.err { color: var(--red); }
+  .side { flex: none; display: flex; align-items: center; gap: 2px; min-width: 30px; justify-content: flex-end; }
+  .side > svg { width: 24px; height: 24px; }
+  .ok { color: var(--green); }
+  .act { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--label3); transition: background .15s, color .15s, transform .12s; }
+  .act svg { width: 19px; height: 19px; }
+  .act:active { transform: scale(.9); }
+  .act.armed { background: var(--red); color: #fff; }
+
+  .empty { text-align: center; color: var(--label3); padding: 6px 0 0; }
+  .empty svg { width: 54px; height: 54px; margin: 0 auto; }
+
+  .dock {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; pointer-events: none;
+    padding: 14px 16px calc(env(safe-area-inset-bottom) + 14px);
+    background: linear-gradient(to top, var(--bg) 58%, transparent);
+  }
+  .pill {
+    pointer-events: auto; display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; max-width: 520px; margin: 0 auto; min-height: 56px; border-radius: 18px;
+    background: var(--ink); color: var(--on-ink); font-size: 17px; font-weight: 600; letter-spacing: -.01em;
+    transition: transform .12s, opacity .12s;
+  }
+  .pill:active { transform: scale(.98); opacity: .85; }
+  .pill.soft { background: var(--fill); color: var(--label); }
+  .pill svg { width: 20px; height: 20px; }
+  .pill .n { opacity: .6; font-variant-numeric: tabular-nums; }
+
+  .flash { position: fixed; inset: 0; z-index: 30; background: var(--bg); display: grid; place-items: center; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .flash.show { opacity: 1; pointer-events: auto; }
+  .flash svg { width: 96px; height: 96px; color: var(--green); transform: scale(.6); transition: transform .45s cubic-bezier(.2, 1.4, .3, 1); }
+  .flash.show svg { transform: none; }
+  .flash.warn svg { color: var(--red); }
+
+  .shade { position: fixed; inset: 0; z-index: 10; background: var(--shade); opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .shade.show { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; background: var(--bg);
+    border-radius: 22px 22px 0 0; padding: 8px 16px calc(env(safe-area-inset-bottom) + 20px);
+    transform: translateY(105%); transition: transform .36s cubic-bezier(.2, .8, .2, 1);
+    max-height: 92vh; overflow-y: auto;
+  }
+  .sheet.show { transform: none; }
+  .sheet .in { max-width: 520px; margin: 0 auto; }
+  .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--label3); margin: 0 auto 14px; }
+  .seg { display: flex; background: var(--fill); border-radius: 12px; padding: 3px; gap: 2px; }
+  .seg button { flex: 1; height: 38px; border-radius: 9px; display: grid; place-items: center; color: var(--label2); transition: background .2s, color .2s; }
+  .seg button svg { width: 20px; height: 20px; }
+  .seg button.sel { background: var(--seg); color: var(--label); box-shadow: 0 1px 4px rgba(0, 0, 0, .14); }
+  .field { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 16px; padding: 6px 14px; margin-top: 12px; min-height: 54px; }
+  .field .gl, .nav .gl { width: 30px; height: 30px; border-radius: 8px; background: var(--ink); color: var(--on-ink); display: grid; place-items: center; flex: none; }
+  .field .gl svg, .nav .gl svg { width: 17px; height: 17px; }
+  .field input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 17px; padding: 8px 0; }
+  .nav { display: flex; align-items: center; gap: 12px; width: 100%; background: var(--card); border-radius: 16px; padding: 12px 14px; margin-top: 12px; text-align: left; font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
+  .nav .ch { margin-left: auto; color: var(--label3); }
+  .nav .ch svg { width: 16px; height: 16px; }
+  .ver { text-align: center; margin-top: 18px; font-size: 13px; color: var(--label3); }
+
+  @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition-duration: .01s !important; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div class="brand"><img src="icon-180.png" alt="" width="28" height="28">Weahsync</div>
+    <button class="ibtn" id="openSettings" type="button">
+      <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="16" cy="10" r="1.7"/></svg>
+    </button>
+  </div>
+
+  <div class="stage">
+    <label class="orb" id="pick">
+      <svg viewBox="0 0 46 46" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M23 9v28M9 23h28"/></svg>
+      <input type="file" id="files" multiple
+        accept=".epub,.fb2,.zip,.pdf,.djvu,.djv,.mobi,.azw,.azw3,.prc,.txt,.rtf,.doc,.docx,.htm,.html,.chm,.cbr,.cbz,.tcr,.acsm,application/epub+zip,application/pdf">
+    </label>
+    <label class="ibtn" id="pickAll">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.2c0-.9.7-1.7 1.7-1.7h3.2l1.7 1.9h6.7c.9 0 1.7.8 1.7 1.7v6c0 .9-.8 1.7-1.7 1.7H4.2c-1 0-1.7-.8-1.7-1.7V6.2z"/></svg>
+      <input type="file" id="filesAll" multiple>
+    </label>
+  </div>
+
+  <div id="queueBox" hidden>
+    <div class="cap"><span id="queueCap"></span><span id="queueSize"></span></div>
+    <div class="group" id="queue"></div>
+  </div>
+
+  <div class="empty" id="empty" hidden>
+    <svg viewBox="0 0 54 54" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 30l5.5-15a3 3 0 012.8-2h19.4a3 3 0 012.8 2L45 30"/><path d="M9 30v9a3 3 0 003 3h30a3 3 0 003-3v-9H34.5a7.5 7.5 0 01-15 0H9z"/></svg>
+  </div>
+
+  <div id="historyBox" hidden>
+    <div class="cap"><span id="historyCap"></span><button type="button" id="clearHistory"></button></div>
+    <div id="history"></div>
+  </div>
+</main>
+
+<div class="dock">
+  <button class="pill" id="send" type="button" hidden>
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5"/></svg>
+    <span id="sendText"></span><span class="n" id="sendCount"></span>
+  </button>
+  <a class="pill soft" id="openReader" hidden>
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.8h10a1.4 1.4 0 011.4 1.4v11.6a1.4 1.4 0 01-1.4 1.4H5a1.4 1.4 0 01-1.4-1.4V4.2A1.4 1.4 0 015 2.8z"/><path d="M8.6 14.8h2.8"/></svg>
+    <span id="openReaderText"></span>
+  </a>
+</div>
+
+<div class="flash" id="flash" aria-hidden="true">
+  <svg viewBox="0 0 96 96" id="flashOk"><circle cx="48" cy="48" r="48" fill="currentColor"/><path d="M29 50l13 13 25-27" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</div>
+
+<div class="shade" id="shade"></div>
+<div class="sheet" id="settings" role="dialog" aria-modal="true">
+  <div class="in">
+    <div class="grab"></div>
+    <div class="seg" id="themeSeg">
+      <button type="button" data-theme="auto"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10 3a7 7 0 010 14z" fill="currentColor"/></svg></button>
+      <button type="button" data-theme="light"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.4"/><path d="M10 2.2v1.9M10 15.9v1.9M2.2 10h1.9M15.9 10h1.9M4.5 4.5l1.3 1.3M14.2 14.2l1.3 1.3M4.5 15.5l1.3-1.3M14.2 5.8l1.3-1.3"/></svg></button>
+      <button type="button" data-theme="dark"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 11.6A7 7 0 018.4 3.5a7 7 0 108.1 8.1z"/></svg></button>
+    </div>
+    <label class="field">
+      <span class="gl"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.8h10a1.4 1.4 0 011.4 1.4v11.6a1.4 1.4 0 01-1.4 1.4H5a1.4 1.4 0 01-1.4-1.4V4.2A1.4 1.4 0 015 2.8z"/><path d="M8.6 14.8h2.8"/></svg></span>
+      <input id="reader" type="text" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    </label>
+    <a class="nav" id="guide" href="https://github.com/nikboop/weahsync#readme">
+      <span class="gl"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5h8.5a3 3 0 013 3V16H7a3 3 0 01-3-3V4.5z"/><path d="M7.5 8h4.5M7.5 11h3"/></svg></span>
+      <span id="guideText"></span>
+      <span class="ch"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></span>
+    </a>
+    <div class="ver" id="ver"></div>
+  </div>
+</div>
+
+<!-- Форма, которой книги уходят на читалку: браузер переходит на её адрес вместе с файлами. -->
+<form id="pushForm" method="post" enctype="multipart/form-data" hidden></form>
+
+<script>
+(function () {
+  'use strict';
+  var APP_VERSION = '1';
+  var DEFAULT_READER = 'weahsync.local:8080';
+  var KEEP_SENT_MS = 60 * 24 * 3600 * 1000; // история отправок хранится два месяца
+
+  var RU = {
+    queue: 'Ждут читалку', sent: 'Отправлено', clear: 'Очистить', send: 'Отправить', open: 'Открыть читалку',
+    guide: 'Как всё настроить', today: 'Сегодня', yesterday: 'Вчера', gb: 'ГБ', mb: 'МБ', kb: 'КБ',
+    format: 'не тот формат', store: 'не сохранилось в буфер',
+    books: function (n) { var a = n % 10, b = n % 100; return n + ' ' + (a === 1 && b !== 11 ? 'книга' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'книги' : 'книг'); },
+    a: { pick: 'Добавить книги', all: 'Все файлы', settings: 'Настройки', del: 'Убрать', again: 'Отправить ещё раз', reader: 'Адрес читалки', auto: 'Как в системе', light: 'Светлая', dark: 'Тёмная' }
+  };
+  var EN = {
+    queue: 'Waiting for the reader', sent: 'Sent', clear: 'Clear', send: 'Send', open: 'Open the reader',
+    guide: 'How to set it up', today: 'Today', yesterday: 'Yesterday', gb: 'GB', mb: 'MB', kb: 'KB',
+    format: 'wrong format', store: 'could not be saved',
+    books: function (n) { return n + (n === 1 ? ' book' : ' books'); },
+    a: { pick: 'Add books', all: 'All files', settings: 'Settings', del: 'Remove', again: 'Send again', reader: 'Reader address', auto: 'System', light: 'Light', dark: 'Dark' }
+  };
+  var lang = (navigator.language || 'ru').slice(0, 2).toLowerCase();
+  var isRu = ['ru', 'uk', 'be', 'kk'].indexOf(lang) >= 0;
+  var T = isRu ? RU : EN;
+  document.documentElement.lang = isRu ? 'ru' : 'en';
+
+  function $(id) { return document.getElementById(id); }
+  var el = {
+    queueBox: $('queueBox'), queue: $('queue'), queueSize: $('queueSize'), empty: $('empty'),
+    historyBox: $('historyBox'), history: $('history'), send: $('send'), sendCount: $('sendCount'),
+    openReader: $('openReader'), flash: $('flash'), shade: $('shade'), settings: $('settings'),
+    themeSeg: $('themeSeg'), reader: $('reader'), form: $('pushForm')
+  };
+  $('queueCap').textContent = T.queue;
+  $('historyCap').textContent = T.sent;
+  $('clearHistory').textContent = T.clear;
+  $('sendText').textContent = T.send;
+  $('openReaderText').textContent = T.open;
+  $('guideText').textContent = T.guide;
+  $('ver').textContent = 'Weahsync · ' + APP_VERSION;
+  $('pick').setAttribute('aria-label', T.a.pick);
+  $('pickAll').setAttribute('aria-label', T.a.all);
+  $('openSettings').setAttribute('aria-label', T.a.settings);
+  el.reader.setAttribute('aria-label', T.a.reader);
+  el.reader.placeholder = DEFAULT_READER;
+
+  var ICON = {
+    ok: '<svg class="ok" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="13" fill="currentColor"/><path d="M7.8 13.6l3.5 3.5 6.9-7.6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    trash: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.8 5.6h12.4M8 5.6V4.2c0-.5.4-.9.9-.9h2.2c.5 0 .9.4.9.9v1.4M5.4 5.6l.7 9.6c0 .8.7 1.4 1.5 1.4h4.8c.8 0 1.5-.6 1.5-1.4l.7-9.6M8.4 8.6v5M11.6 8.6v5"/></svg>',
+    again: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.8 10a5.8 5.8 0 11-1.7-4.1M15.9 3.4v3.4h-3.4"/></svg>'
+  };
+  var EXTS = ['.epub', '.fb2', '.fb2.zip', '.pdf', '.djvu', '.djv', '.mobi', '.azw', '.azw3', '.prc', '.txt', '.rtf', '.doc', '.docx', '.htm', '.html', '.chm', '.cbr', '.cbz', '.tcr', '.acsm'];
+
+  function fmtSize(n) {
+    function f(v) { var s = v.toFixed(1); return isRu ? s.replace('.', ',') : s; }
+    if (n >= 1073741824) return f(n / 1073741824) + ' ' + T.gb;
+    if (n >= 1048576) return f(n / 1048576) + ' ' + T.mb;
+    return Math.max(1, Math.round(n / 1024)) + ' ' + T.kb;
+  }
+  function dayStart(ms) { var d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+  function fmtDay(ms) {
+    var days = Math.round((dayStart(Date.now()) - dayStart(ms)) / 86400000);
+    if (days <= 0) return T.today;
+    if (days === 1) return T.yesterday;
+    return new Date(ms).toLocaleDateString(isRu ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long' });
+  }
+  function fmtTime(ms) { return new Date(ms).toLocaleTimeString(isRu ? 'ru-RU' : 'en-US', { hour: '2-digit', minute: '2-digit' }); }
+  function extOf(name) {
+    var lower = name.toLowerCase(), best = '';
+    for (var i = 0; i < EXTS.length; i++) {
+      if (lower.slice(-EXTS[i].length) === EXTS[i] && EXTS[i].length > best.length) best = EXTS[i];
+    }
+    return best;
+  }
+  function badge(name) { var e = extOf(name); return e === '.fb2.zip' ? 'FB2' : e ? e.slice(1).toUpperCase() : '?'; }
+  function title(name) { var e = extOf(name); return (e ? name.slice(0, name.length - e.length) : name).replace(/_+/g, ' '); }
+
+  /* Хранилище: книги лежат в памяти телефона (IndexedDB), пока не уйдут на читалку. */
+  var db = null;
+  function openDB(done) {
+    var req = indexedDB.open('weahsync', 1);
+    req.onupgradeneeded = function () { req.result.createObjectStore('items', { keyPath: 'id', autoIncrement: true }); };
+    req.onsuccess = function () { db = req.result; done(); };
+    req.onerror = function () { done(); };
+  }
+  function store(mode) { return db.transaction('items', mode).objectStore('items'); }
+  function allItems(done) {
+    if (!db) { done([]); return; }
+    var req = store('readonly').getAll();
+    req.onsuccess = function () { done(req.result || []); };
+    req.onerror = function () { done([]); };
+  }
+  function putItem(item, done) {
+    var req = store('readwrite').put(item);
+    req.onsuccess = function () { if (done) done(true); };
+    req.onerror = function (e) { e.preventDefault(); if (done) done(false); };
+  }
+  function delItem(id, done) {
+    var req = store('readwrite').delete(id);
+    req.onsuccess = req.onerror = function () { if (done) done(); };
+  }
+
+  /* Отрисовка */
+  function row(item, meta) {
+    var root = document.createElement('div'); root.className = 'row';
+    var tile = document.createElement('div'); tile.className = 'tile'; tile.textContent = badge(item.name);
+    var body = document.createElement('div'); body.className = 'body';
+    var nm = document.createElement('div'); nm.className = 'name'; nm.textContent = title(item.name);
+    var mt = document.createElement('div'); mt.className = 'meta'; mt.textContent = meta;
+    var side = document.createElement('div'); side.className = 'side';
+    body.appendChild(nm); body.appendChild(mt);
+    root.appendChild(tile); root.appendChild(body); root.appendChild(side);
+    return { root: root, side: side, meta: mt };
+  }
+  function act(icon, label, fn) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'act'; b.innerHTML = icon; b.setAttribute('aria-label', label); b.onclick = fn;
+    return b;
+  }
+  function armed(b, fn) {
+    var timer = 0;
+    return function () {
+      if (!b.classList.contains('armed')) {
+        b.classList.add('armed');
+        timer = setTimeout(function () { b.classList.remove('armed'); }, 3000);
+        return;
+      }
+      clearTimeout(timer);
+      fn();
+    };
+  }
+
+  function render() {
+    allItems(function (items) {
+      var queued = items.filter(function (i) { return i.state !== 'sent'; }).sort(function (a, b) { return b.added - a.added; });
+      var sent = items.filter(function (i) { return i.state === 'sent'; }).sort(function (a, b) { return b.sentAt - a.sentAt; });
+
+      el.queue.textContent = '';
+      var total = 0;
+      queued.forEach(function (it) {
+        total += it.size;
+        var r = row(it, fmtSize(it.size) + ' · ' + fmtDay(it.added).toLowerCase());
+        var b = act(ICON.trash, T.a.del, null);
+        b.onclick = armed(b, function () { delItem(it.id, render); });
+        r.side.appendChild(b);
+        el.queue.appendChild(r.root);
+      });
+      el.queueBox.hidden = queued.length === 0;
+      el.queueSize.textContent = T.books(queued.length) + ' · ' + fmtSize(total);
+      el.empty.hidden = queued.length > 0 || sent.length > 0;
+
+      // История: по дням, с числом книг за день.
+      el.history.textContent = '';
+      var groups = [], last = null;
+      sent.forEach(function (it) {
+        var d = dayStart(it.sentAt);
+        if (!last || last.day !== d) { last = { day: d, items: [] }; groups.push(last); }
+        last.items.push(it);
+      });
+      groups.forEach(function (g) {
+        var cap = document.createElement('div'); cap.className = 'cap';
+        var a = document.createElement('span'); a.textContent = fmtDay(g.day);
+        var b = document.createElement('span'); b.textContent = T.books(g.items.length);
+        cap.appendChild(a); cap.appendChild(b);
+        var box = document.createElement('div'); box.className = 'group';
+        g.items.forEach(function (it) {
+          var r = row(it, fmtSize(it.size) + ' · ' + fmtTime(it.sentAt));
+          r.side.innerHTML = ICON.ok;
+          if (it.blob) {
+            r.side.appendChild(act(ICON.again, T.a.again, function () {
+              it.state = 'queued'; it.added = Date.now(); delete it.batch; delete it.sentAt;
+              putItem(it, render);
+            }));
+          }
+          box.appendChild(r.root);
+        });
+        el.history.appendChild(cap); el.history.appendChild(box);
+      });
+      el.historyBox.hidden = sent.length === 0;
+
+      el.send.hidden = queued.length === 0;
+      el.sendCount.textContent = queued.length > 1 ? '· ' + queued.length : '';
+      el.openReader.hidden = queued.length > 0;
+    });
+  }
+
+  /* Добавление в буфер */
+  function addFiles(list) {
+    var files = Array.prototype.slice.call(list), left = files.length;
+    if (!left) return;
+    files.forEach(function (f) {
+      var item = { name: f.name, size: f.size, added: Date.now(), state: 'queued', blob: f };
+      function done() { if (--left === 0) render(); }
+      if (!extOf(f.name)) { note(f.name, T.format); done(); return; }
+      putItem(item, function (ok) {
+        if (ok) { done(); return; }
+        // Некоторые версии Safari не кладут в хранилище сам файл: кладём его содержимое.
+        var fr = new FileReader();
+        fr.onload = function () { item.blob = new Blob([fr.result], { type: f.type }); putItem(item, function (ok2) { if (!ok2) note(f.name, T.store); done(); }); };
+        fr.onerror = function () { note(f.name, T.store); done(); };
+        fr.readAsArrayBuffer(f);
+      });
+    });
+  }
+  function note(name, text) {
+    var r = row({ name: name }, text);
+    r.meta.className = 'meta err';
+    el.queueBox.hidden = false;
+    el.queue.insertBefore(r.root, el.queue.firstChild);
+    setTimeout(function () { if (r.root.parentNode) r.root.parentNode.removeChild(r.root); }, 5000);
+  }
+  $('files').addEventListener('change', function () { addFiles(this.files); this.value = ''; });
+  $('filesAll').addEventListener('change', function () { addFiles(this.files); this.value = ''; });
+
+  /* Отправка на читалку */
+  function readerHost() {
+    var v = '';
+    try { v = (localStorage.getItem('reader') || '').trim(); } catch (e) {}
+    v = v.replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+    if (!v) v = DEFAULT_READER;
+    if (!/:\d+$/.test(v)) v += ':8080';
+    return v;
+  }
+  function sendAll() {
+    allItems(function (items) {
+      var queued = items.filter(function (i) { return i.state !== 'sent' && i.blob; });
+      if (!queued.length) return;
+      var batch = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      var form = el.form;
+      form.textContent = '';
+      form.action = 'http://' + readerHost() + '/push';
+      function hidden(name, value) {
+        var i = document.createElement('input'); i.type = 'hidden'; i.name = name; i.value = value; form.appendChild(i);
+      }
+      hidden('batch', batch);
+      hidden('return', location.origin + location.pathname);
+      hidden('finish', '1');
+      try {
+        queued.forEach(function (it) {
+          var dt = new DataTransfer();
+          dt.items.add(new File([it.blob], it.name, { type: it.blob.type || 'application/octet-stream' }));
+          var inp = document.createElement('input'); inp.type = 'file'; inp.name = 'file'; inp.files = dt.files;
+          form.appendChild(inp);
+        });
+      } catch (e) {
+        alert('Safari: ' + e.message);
+        return;
+      }
+      // Помечаем, что эти книги ушли в отправке batch; подтверждение придёт, когда читалка вернёт нас сюда.
+      var left = queued.length;
+      queued.forEach(function (it) {
+        it.state = 'sending'; it.batch = batch; it.tried = Date.now();
+        putItem(it, function () { if (--left === 0) form.submit(); });
+      });
+    });
+  }
+  el.send.addEventListener('click', sendAll);
+
+  // Читалка возвращает сюда с итогом в адресе: #delivered=<batch>&saved=..&dup=..&failed=..
+  function confirmDelivery(done) {
+    var m = /delivered=([A-Za-z0-9]+)/.exec(location.hash);
+    if (!m) { done(); return; }
+    var failed = parseInt((/failed=(\d+)/.exec(location.hash) || [0, '0'])[1], 10);
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+    allItems(function (items) {
+      var mine = items.filter(function (i) { return i.batch === m[1] && i.state === 'sending'; });
+      var left = mine.length;
+      if (!left) { done(); return; }
+      mine.forEach(function (it) {
+        if (failed > 0) { it.state = 'queued'; delete it.batch; }
+        else { it.state = 'sent'; it.sentAt = Date.now(); }
+        putItem(it, function () { if (--left === 0) { flash(failed === 0); done(); } });
+      });
+    });
+  }
+  // Если отправка не дошла (читалка не на связи), возвращаем книги в очередь.
+  function recoverPending(done) {
+    allItems(function (items) {
+      var stale = items.filter(function (i) { return i.state === 'sending'; });
+      var left = stale.length;
+      if (!left) { done(); return; }
+      stale.forEach(function (it) { it.state = 'queued'; delete it.batch; putItem(it, function () { if (--left === 0) done(); }); });
+    });
+  }
+  // Старые отправленные книги: через три дня убираем сам файл, через два месяца — запись.
+  function cleanup(done) {
+    allItems(function (items) {
+      var now = Date.now(), work = 0;
+      function fin() { if (--work === 0) done(); }
+      items.forEach(function (it) {
+        if (it.state !== 'sent') return;
+        if (now - it.sentAt > KEEP_SENT_MS) { work++; delItem(it.id, fin); }
+        else if (it.blob && now - it.sentAt > 3 * 86400000) { work++; delete it.blob; putItem(it, fin); }
+      });
+      if (!work) done();
+    });
+  }
+  function flash(ok) {
+    el.flash.classList.toggle('warn', !ok);
+    el.flash.classList.add('show');
+    setTimeout(function () { el.flash.classList.remove('show'); }, 1500);
+  }
+  $('clearHistory').addEventListener('click', function () {
+    allItems(function (items) {
+      var sent = items.filter(function (i) { return i.state === 'sent'; }), left = sent.length;
+      if (!left) return;
+      sent.forEach(function (it) { delItem(it.id, function () { if (--left === 0) render(); }); });
+    });
+  });
+
+  /* Настройки */
+  function openSheet() { el.shade.classList.add('show'); el.settings.classList.add('show'); }
+  function closeSheet() { el.shade.classList.remove('show'); el.settings.classList.remove('show'); saveReader(); }
+  $('openSettings').addEventListener('click', openSheet);
+  el.shade.addEventListener('click', closeSheet);
+  function saveReader() {
+    try { localStorage.setItem('reader', el.reader.value.trim()); } catch (e) {}
+    el.openReader.href = 'http://' + readerHost() + '/';
+  }
+  el.reader.addEventListener('change', saveReader);
+  try { el.reader.value = localStorage.getItem('reader') || ''; } catch (e) {}
+  el.openReader.href = 'http://' + readerHost() + '/';
+
+  function currentTheme() { try { return localStorage.getItem('theme') || 'auto'; } catch (e) { return 'auto'; } }
+  function applyTheme(t) {
+    try { localStorage.setItem('theme', t); } catch (e) {}
+    if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', t);
+    var btns = el.themeSeg.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('sel', btns[i].getAttribute('data-theme') === t);
+      btns[i].setAttribute('aria-label', T.a[btns[i].getAttribute('data-theme')]);
+    }
+    $('themeColor').setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+  }
+  el.themeSeg.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button') : null;
+    if (b) applyTheme(b.getAttribute('data-theme'));
+  });
+  applyTheme(currentTheme());
+
+  /* Запуск */
+  function start() { confirmDelivery(function () { recoverPending(function () { cleanup(render); }); }); }
+  openDB(start);
+  // Возврат кнопкой «назад» после неудачной отправки: страница могла восстановиться из памяти.
+  window.addEventListener('pageshow', function (e) { if (e.persisted && db) start(); });
+  window.addEventListener('hashchange', function () { if (db) start(); });
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+})();
+</script>
+</body>
+</html>

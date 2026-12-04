@@ -110,6 +110,8 @@
   .cap { display: flex; justify-content: space-between; align-items: baseline; margin: 26px 6px 8px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--label2); letter-spacing: -.005em; }
   .cap span:last-child { font-weight: 500; font-variant-numeric: tabular-nums; }
   .group { background: var(--card); border-radius: 20px; overflow: hidden; }
+  .cap.day { margin: 14px 6px 6px; font-weight: 500; }
+  .cap.day:first-child { margin-top: 0; }
   #queue { margin-bottom: 4px; }
   .row { display: flex; align-items: center; gap: 12px; padding: 11px 12px 11px 14px; position: relative; min-height: 64px; transition: opacity .2s, background .2s; }
   .row + .row::before { content: ""; position: absolute; top: 0; left: 68px; right: 0; height: .5px; background: var(--sep); }
@@ -181,6 +183,7 @@
   .seg button { flex: 1; height: 38px; border-radius: 9px; display: grid; place-items: center; color: var(--label2); transition: background .2s, color .2s; }
   .seg button svg { width: 20px; height: 20px; }
   .seg button.sel { background: var(--seg); color: var(--label); box-shadow: 0 1px 4px rgba(0, 0, 0, .14); }
+  a.nav { color: inherit; text-decoration: none; }
   .nav { display: flex; align-items: center; gap: 12px; width: 100%; background: var(--card); border-radius: 16px; padding: 14px; margin-top: 12px; text-align: left; font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
   .nav .gl { width: 30px; height: 30px; border-radius: 8px; background: var(--ink); color: var(--on-ink); display: grid; place-items: center; flex: none; }
   .nav .gl svg { width: 17px; height: 17px; }
@@ -231,7 +234,7 @@
 
   <div id="booksBox" hidden>
     <div class="cap"><span id="booksCap"></span><span id="free"></span></div>
-    <div class="group" id="books"></div>
+    <div id="books"></div>
   </div>
 </main>
 
@@ -261,6 +264,11 @@
       <span id="guideNav"></span>
       <span class="ch"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></span>
     </button>
+    <a class="nav" id="openBuffer" href="https://nikboop.github.io/weahsync/">
+      <span class="gl"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 11l2-5.6a1.2 1.2 0 011.1-.8h7.4a1.2 1.2 0 011.1.8l2 5.6"/><path d="M3.2 11v3.4a1.2 1.2 0 001.2 1.2h11.2a1.2 1.2 0 001.2-1.2V11h-3.9a2.9 2.9 0 01-5.8 0H3.2z"/></svg></span>
+      <span id="bufferNav"></span>
+      <span class="ch"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></span>
+    </a>
     <div class="ver" id="ver"></div>
   </div>
 </div>
@@ -281,15 +289,17 @@
   'use strict';
 
   var RU = {
-    done: 'Готово', onReader: 'На читалке', dup: 'уже есть', gb: 'ГБ', mb: 'МБ', kb: 'КБ',
-    today: 'сегодня', yesterday: 'вчера', guide: 'Подробная настройка', guideTitle: 'Настройка',
+    done: 'Готово', onReader: 'На читалке', dup: 'уже есть', gb: 'ГБ', mb: 'МБ', kb: 'КБ', free: 'свободно',
+    books: function (n) { var a = n % 10, b = n % 100; return n + ' ' + (a === 1 && b !== 11 ? 'книга' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'книги' : 'книг'); },
+    today: 'Сегодня', yesterday: 'Вчера', guide: 'Подробная настройка', guideTitle: 'Настройка', buffer: 'Буфер: книги заранее',
     a: { pick: 'Выбрать книги', all: 'Все файлы', settings: 'Настройки', del: 'Удалить', retry: 'Повторить', close: 'Закрыть',
          on: 'Читалка на связи', off: 'Ищу читалку', auto: 'Как в системе', light: 'Светлая', dark: 'Тёмная' },
     err: { format: 'не тот формат', space: 'нет места', partial: 'обрыв', write: 'не сохранилось', busy: 'идёт загрузка', update: 'не подошло', net: 'нет связи', other: 'ошибка' }
   };
   var EN = {
-    done: 'Done', onReader: 'On the reader', dup: 'already there', gb: 'GB', mb: 'MB', kb: 'KB',
-    today: 'today', yesterday: 'yesterday', guide: 'Setup guide', guideTitle: 'Setup',
+    done: 'Done', onReader: 'On the reader', dup: 'already there', gb: 'GB', mb: 'MB', kb: 'KB', free: 'free',
+    books: function (n) { return n + (n === 1 ? ' book' : ' books'); },
+    today: 'Today', yesterday: 'Yesterday', guide: 'Setup guide', guideTitle: 'Setup', buffer: 'Buffer: add books ahead',
     a: { pick: 'Choose books', all: 'All files', settings: 'Settings', del: 'Delete', retry: 'Retry', close: 'Close',
          on: 'Reader connected', off: 'Looking for reader', auto: 'System', light: 'Light', dark: 'Dark' },
     err: { format: 'wrong format', space: 'no space', partial: 'interrupted', write: 'not saved', busy: 'uploading', update: 'rejected', net: 'no connection', other: 'error' }
@@ -400,6 +410,7 @@
   $('doneText').textContent = T.done;
   $('booksCap').textContent = T.onReader;
   $('guideNav').textContent = T.guide;
+  $('bufferNav').textContent = T.buffer;
   $('guideTitle').textContent = T.guideTitle;
   el.pick.setAttribute('aria-label', T.a.pick);
   el.pickAll.setAttribute('aria-label', T.a.all);
@@ -430,7 +441,7 @@
     var days = Math.round((b - a) / 86400000);
     if (days <= 0) return T.today;
     if (days === 1) return T.yesterday;
-    return d.toLocaleDateString(isRu ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'short' });
+    return d.toLocaleDateString(isRu ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long' });
   }
   function extOf(name) {
     var lower = name.toLowerCase(), best = '';
@@ -477,7 +488,7 @@
     el.pick.classList.toggle('off', !v);
     el.pickAll.classList.toggle('off', !v);
     if (v && info) {
-      el.free.textContent = fmtSize(info.free);
+      el.free.textContent = fmtSize(info.free) + ' ' + T.free;
       el.ver.textContent = 'Weahsync ' + info.version;
     }
     updateDock();
@@ -507,27 +518,45 @@
   }
 
   /* Книги на читалке */
+  function dayOf(ts) { var d = new Date(ts * 1000); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
   function renderBooks(list) {
     var key = JSON.stringify(list || []);
     if (key === booksKey) return;
     booksKey = key;
     el.books.textContent = '';
     el.booksBox.hidden = !list || !list.length;
+    $('booksCap').textContent = T.onReader + (list && list.length ? ' · ' + T.books(list.length) : '');
+    // Книги сгруппированы по дням: видно, когда и сколько было отправлено.
+    var groups = [], last = null;
     (list || []).forEach(function (b) {
-      var r = row(b.name, fmtSize(b.size) + ' · ' + fmtDay(b.mtime));
-      var t = act(ICON.trash, T.a.del);
-      var timer = 0;
-      t.onclick = function () {
-        if (!t.classList.contains('armed')) {
-          t.classList.add('armed');
-          timer = setTimeout(function () { t.classList.remove('armed'); }, 3000);
-          return;
-        }
-        clearTimeout(timer);
-        remove(b.name, r, t);
-      };
-      r.side.appendChild(t);
-      el.books.appendChild(r.root);
+      var d = dayOf(b.mtime);
+      if (!last || last.day !== d) { last = { day: d, items: [] }; groups.push(last); }
+      last.items.push(b);
+    });
+    groups.forEach(function (g) {
+      var cap = document.createElement('div'); cap.className = 'cap day';
+      var c1 = document.createElement('span'); c1.textContent = fmtDay(g.day / 1000);
+      var c2 = document.createElement('span'); c2.textContent = T.books(g.items.length);
+      cap.appendChild(c1); cap.appendChild(c2);
+      var box = document.createElement('div'); box.className = 'group';
+      g.items.forEach(function (b) {
+        var d = new Date(b.mtime * 1000);
+        var r = row(b.name, fmtSize(b.size) + ' · ' + d.toLocaleTimeString(isRu ? 'ru-RU' : 'en-US', { hour: '2-digit', minute: '2-digit' }));
+        var t = act(ICON.trash, T.a.del);
+        var timer = 0;
+        t.onclick = function () {
+          if (!t.classList.contains('armed')) {
+            t.classList.add('armed');
+            timer = setTimeout(function () { t.classList.remove('armed'); }, 3000);
+            return;
+          }
+          clearTimeout(timer);
+          remove(b.name, r, t);
+        };
+        r.side.appendChild(t);
+        box.appendChild(r.root);
+      });
+      el.books.appendChild(cap); el.books.appendChild(box);
     });
   }
   function remove(name, r, t) {
